@@ -55,6 +55,9 @@ export interface GenericCardProps {
   /** Content sections array */
   sections?: CardSection[];
 
+  /** Number of columns for grid layout (1 for single column, 2 for two columns) */
+  gridColumns?: 1 | 2;
+
   /** Optional image URL (for image cards) */
   image?: string;
 

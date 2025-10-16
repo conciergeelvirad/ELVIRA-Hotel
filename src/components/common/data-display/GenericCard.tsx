@@ -85,6 +85,7 @@ export const GenericCard: React.FC<GenericCardProps> = ({
   additionalBadges = [],
   price,
   sections = [],
+  gridColumns = 1,
   image,
   imageHeight = "h-48",
   imageAlt = "",
@@ -109,7 +110,7 @@ export const GenericCard: React.FC<GenericCardProps> = ({
           ? (e) => {
               // Only trigger click if the click wasn't on an action button
               if (!(e.target as HTMLElement).closest("button")) {
-                onClick(e);
+                onClick();
               }
             }
           : undefined
@@ -143,7 +144,7 @@ export const GenericCard: React.FC<GenericCardProps> = ({
 
         {/* Content sections - flex-1 pushes content to fill space */}
         <div className="flex-1">
-          <CardContent sections={sections} />
+          <CardContent sections={sections} gridColumns={gridColumns} />
         </div>
 
         {/* Additional badges (for multiple status indicators) */}

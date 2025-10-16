@@ -9,6 +9,9 @@ export interface FormFieldConfig {
   disabled?: boolean;
   options?: { value: string; label: string }[];
   validation?: (value: unknown) => string | null;
+  gridColumn?: "full" | "half"; // For layout control
+  maxLength?: number; // For input length restriction
+  showGenerateButton?: boolean; // For showing generate button (e.g., access code)
 }
 
 export interface CRUDFormState {
@@ -52,11 +55,14 @@ export const useCRUDForm = (
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const setFormData = useCallback((data: Record<string, unknown>) => {
+    console.log("📝 [useCRUDForm] setFormData called with data:", data);
     setFormDataState(data);
+    console.log("📝 [useCRUDForm] formData state updated");
   }, []);
 
   const updateField = useCallback(
     (key: string, value: unknown) => {
+      console.log(`📝 [useCRUDForm] updateField called: ${key} =`, value);
       setFormDataState((prev) => ({ ...prev, [key]: value }));
       // Clear error when user starts typing
       if (formErrors[key]) {
@@ -71,6 +77,7 @@ export const useCRUDForm = (
   );
 
   const updateFormData = useCallback((data: Record<string, unknown>) => {
+    console.log("📝 [useCRUDForm] updateFormData called with data:", data);
     setFormDataState((prev) => ({ ...prev, ...data }));
   }, []);
 

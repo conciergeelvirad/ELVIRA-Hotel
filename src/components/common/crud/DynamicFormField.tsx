@@ -1,5 +1,6 @@
 import React from "react";
-import { cn } from "../../../utils";
+import { Dices } from "lucide-react";
+import { cn, generateAccessCode } from "../../../utils";
 import { FormFieldConfig } from "../../../hooks";
 
 interface DynamicFormFieldProps {
@@ -25,9 +26,14 @@ export const DynamicFormField: React.FC<DynamicFormFieldProps> = ({
       ? "border-red-300 focus:ring-red-500 focus:border-red-500"
       : "border-gray-300 focus:ring-blue-500 focus:border-blue-500",
     disabled && "bg-gray-50 cursor-not-allowed",
+    field.showGenerateButton && "pr-12", // Add padding for the button
     className
   );
 
+  const handleGenerateCode = () => {
+    const code = generateAccessCode();
+    onChange(code);
+  };
   const stringValue = (value ?? "") as string;
 
   const renderField = () => {
@@ -92,15 +98,29 @@ export const DynamicFormField: React.FC<DynamicFormFieldProps> = ({
 
       default:
         return (
-          <input
-            type={field.type}
-            value={stringValue}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={field.placeholder}
-            disabled={disabled}
-            required={field.required}
-            className={baseInputClasses}
-          />
+          <div className="relative">
+            <input
+              type={field.type}
+              value={stringValue}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={field.placeholder}
+              disabled={disabled}
+              required={field.required}
+              maxLength={field.maxLength}
+              className={baseInputClasses}
+            />
+            {field.showGenerateButton && (
+              <button
+                type="button"
+                onClick={handleGenerateCode}
+                disabled={disabled}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Generate random code"
+              >
+                <Dices className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         );
     }
   };

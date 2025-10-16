@@ -48,11 +48,15 @@ interface CRUDModalContainerProps<T> {
   customFormComponent?: React.ComponentType<{
     formState: CRUDFormState;
     formActions: CRUDFormActions;
+    fields: FormFieldConfig[];
     disabled?: boolean;
     isEditMode?: boolean;
     [key: string]: unknown; // Allow additional props
   }>;
   customFormProps?: Record<string, unknown>; // Additional props to pass to custom form
+
+  // Multi-guest support
+  enableMultiGuest?: boolean;
 }
 
 export const CRUDModalContainer = <T extends { id: string | number }>({
@@ -76,6 +80,7 @@ export const CRUDModalContainer = <T extends { id: string | number }>({
   detailModalActions = { showEdit: true, showDelete: true },
   customFormComponent: CustomFormComponent,
   customFormProps = {},
+  enableMultiGuest = false,
 }: CRUDModalContainerProps<T>): React.ReactElement => {
   // Use custom form component or default to DynamicForm
   const FormComponent = CustomFormComponent || DynamicForm;
@@ -144,7 +149,7 @@ export const CRUDModalContainer = <T extends { id: string | number }>({
           fields={formFields}
           formState={formState}
           formActions={formActions}
-          isEditMode={false}
+          enableMultiGuest={enableMultiGuest}
           {...customFormProps}
         />
       </FormModal>
@@ -165,7 +170,7 @@ export const CRUDModalContainer = <T extends { id: string | number }>({
           fields={formFields}
           formState={formState}
           formActions={formActions}
-          isEditMode={true}
+          enableMultiGuest={false}
           {...customFormProps}
         />
       </FormModal>

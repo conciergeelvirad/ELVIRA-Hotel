@@ -67,15 +67,27 @@ export const useCRUDModals = <T extends Record<string, unknown>>(
   };
 
   const openEditModal = (item: T) => {
+    console.log("🔵 [useCRUDModals] openEditModal called with item:", item);
+    console.log("🔵 [useCRUDModals] formFields:", formFields);
+
     const editData: Record<string, unknown> = {};
     formFields.forEach((fieldKey) => {
-      editData[fieldKey] = item[fieldKey] || "";
+      const value = item[fieldKey] || "";
+      console.log(
+        `🔵 [useCRUDModals] Extracting field "${fieldKey}" from item:`,
+        value
+      );
+      editData[fieldKey] = value;
     });
+
+    console.log("🔵 [useCRUDModals] Final editData to set:", editData);
 
     // Use external setFormData if provided (from useCRUDForm), otherwise use internal
     if (externalSetFormData) {
+      console.log("🔵 [useCRUDModals] Using external setFormData");
       externalSetFormData(editData);
     } else {
+      console.log("🔵 [useCRUDModals] Using internal setFormData");
       setFormData(editData);
     }
 

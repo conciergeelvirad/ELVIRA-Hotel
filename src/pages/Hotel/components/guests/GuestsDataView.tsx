@@ -9,10 +9,11 @@ import {
   GenericDataView,
   GenericCard,
   CardActionFooter,
+  StatusBadge,
 } from "../../../../components/common/data-display";
 import { guestTableColumns, guestGridColumns } from "./GuestColumns";
 import type { GuestWithPersonalData } from "../../../../hooks/queries/hotel-management/guests";
-import { User, Mail, Phone, Building2 } from "lucide-react";
+import { Phone, Building2 } from "lucide-react";
 
 interface GuestsDataViewProps {
   viewMode: "list" | "grid";
@@ -34,6 +35,9 @@ const getPersonalData = (guest: GuestWithPersonalData) => {
 
 /**
  * Guest Card Component for Grid View
+ * Displaying only: room_number, is_active, dnd_status from guests table
+ * and first_name, last_name, guest_email, phone_number, country, language from guest_personal_data
+ * Order: Room, Active, DND, First Name, Last Name, Email, Phone, Country, Language
  */
 const GuestCard: React.FC<{
   guest: GuestWithPersonalData;
@@ -42,59 +46,100 @@ const GuestCard: React.FC<{
   onDelete?: (guest: GuestWithPersonalData) => void;
 }> = ({ guest, onClick, onEdit, onDelete }) => {
   const personalData = getPersonalData(guest);
-  const firstName = personalData?.first_name || "";
-  const lastName = personalData?.last_name || "";
-  const fullName =
-    firstName || lastName
-      ? `${firstName} ${lastName}`.trim()
-      : guest.guest_name || "N/A";
+  const firstName = personalData?.first_name || "N/A";
+  const lastName = personalData?.last_name || "N/A";
   const email = personalData?.guest_email || "N/A";
   const phone = personalData?.phone_number || "N/A";
-  const status = guest.is_active ? "Active" : "Inactive";
+  const country = personalData?.country || "N/A";
+  const language = personalData?.language || "N/A";
 
-  // Build sections array
+  // Build sections array with all required fields in order
+  // Note: Room number in icon area, Guest name in title, Email in subtitle
+  // First Name and Last Name removed as they're already in the title
   const sections = [
     {
-      icon: <Mail className="w-4 h-4" />,
-      content: <span className="truncate">{email}</span>,
-    },
-    {
-      icon: <Phone className="w-4 h-4" />,
-      content: phone,
-    },
-  ];
-
-  // Add country if available
-  if (personalData?.country) {
-    sections.push({
       icon: <Building2 className="w-4 h-4" />,
       content: (
         <>
-          <span className="font-medium">Country:</span> {personalData.country}
+          <span className="font-medium">Active:</span>{" "}
+          <StatusBadge
+            status={guest.is_active ? "active" : "inactive"}
+            label={guest.is_active ? "Yes" : "No"}
+            size="sm"
+          />
         </>
       ),
-    });
-  }
+    },
+    {
+      icon: <Building2 className="w-4 h-4" />,
+      content: (
+        <>
+          <span className="font-medium">DND:</span>{" "}
+          <StatusBadge
+            status={guest.dnd_status ? "active" : "inactive"}
+            label={guest.dnd_status ? "Yes" : "No"}
+            size="sm"
+          />
+        </>
+      ),
+    },
+    {
+      icon: <Phone className="w-4 h-4" />,
+      content: (
+        <>
+          <span className="font-medium">Phone:</span> {phone}
+        </>
+      ),
+    },
+    {
+      icon: <Building2 className="w-4 h-4" />,
+      content: (
+        <>
+          <span className="font-medium">Country:</span> {country}
+        </>
+      ),
+    },
+    {
+      icon: <Building2 className="w-4 h-4" />,
+      content: (
+        <>
+          <span className="font-medium">Language:</span> {language}
+        </>
+      ),
+    },
+  ];
 
   return (
     <GenericCard
-      icon={<User className="w-6 h-6 text-blue-600" />}
-      iconBgColor="bg-blue-100"
-      title={fullName}
-      subtitle={
-        <div className="flex items-center">
-          <Building2 className="w-3 h-3 mr-1" />
-          <span>Room {guest.room_number || "N/A"}</span>
+      icon={
+        <div className="flex items-center justify-center w-full h-full">
+          <span className="text-lg font-bold text-blue-600">
+            {guest.room_number || "N/A"}
+          </span>
         </div>
       }
-      badge={{
-        label: status,
-        variant: "soft",
-      }}
+      iconBgColor="bg-blue-100"
+      title={`${firstName} ${lastName}`}
+      subtitle={email}
       sections={sections}
+      gridColumns={2}
       footer={
         <CardActionFooter
-          onEdit={onEdit ? () => onEdit(guest) : undefined}
+          onEdit={
+            onEdit
+              ? () => {
+                  console.log(
+                    "[GuestsDataView] About to call onEdit with guest:",
+                    guest
+                  );
+                  console.log(
+                    "[GuestsDataView] guest.guest_personal_data:",
+                    guest.guest_personal_data
+                  );
+                  onEdit(guest);
+                }
+              : undefined
+          }
           onDelete={onDelete ? () => onDelete(guest) : undefined}
         />
       }

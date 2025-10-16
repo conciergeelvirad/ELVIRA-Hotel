@@ -5,80 +5,100 @@
  */
 
 import { FormFieldConfig } from "../../../../hooks";
+import { COUNTRIES, LANGUAGES } from "../../../../utils";
 
 export const GUEST_FORM_FIELDS: FormFieldConfig[] = [
-  // Guest Basic Information
-  {
-    key: "guest_name",
-    label: "Guest Name",
-    type: "text" as const,
-    required: true,
-    placeholder: "Enter guest name",
-  },
+  // Guest Basic Information (side by side)
   {
     key: "room_number",
     label: "Room Number",
     type: "text" as const,
     required: true,
     placeholder: "Enter room number",
+    gridColumn: "half" as const,
+  },
+  {
+    key: "access_code",
+    label: "Access Code",
+    type: "text" as const,
+    required: false,
+    placeholder: "6-digit code",
+    maxLength: 6,
+    gridColumn: "half" as const,
+    showGenerateButton: true, // New property for generate button
   },
 
-  // Personal Information
+  // Personal Information (side by side)
   {
-    key: "guest_personal_data.first_name",
+    key: "first_name",
     label: "First Name",
     type: "text" as const,
-    required: false,
+    required: true,
     placeholder: "Enter first name",
+    gridColumn: "half" as const,
   },
   {
-    key: "guest_personal_data.last_name",
+    key: "last_name",
     label: "Last Name",
     type: "text" as const,
-    required: false,
+    required: true,
     placeholder: "Enter last name",
+    gridColumn: "half" as const,
   },
   {
-    key: "guest_personal_data.guest_email",
+    key: "guest_email",
     label: "Email",
     type: "email" as const,
     required: false,
     placeholder: "Enter email address",
   },
   {
-    key: "guest_personal_data.phone_number",
+    key: "phone_number",
     label: "Phone Number",
     type: "text" as const,
     required: false,
     placeholder: "Enter phone number",
   },
   {
-    key: "guest_personal_data.date_of_birth",
+    key: "date_of_birth",
     label: "Date of Birth",
     type: "date" as const,
     required: false,
   },
+
+  // Location preferences (side by side)
   {
-    key: "guest_personal_data.country",
+    key: "country",
     label: "Country",
-    type: "text" as const,
+    type: "select" as const,
     required: false,
-    placeholder: "Enter country",
+    placeholder: "Select country",
+    gridColumn: "half" as const,
+    options: COUNTRIES.map((country) => ({
+      value: country,
+      label: country,
+    })),
   },
   {
-    key: "guest_personal_data.language",
+    key: "language",
     label: "Language",
-    type: "text" as const,
+    type: "select" as const,
     required: false,
-    placeholder: "Enter preferred language",
+    placeholder: "Select preferred language",
+    gridColumn: "half" as const,
+    options: LANGUAGES.map((language) => ({
+      value: language,
+      label: language,
+    })),
   },
 
-  // Guest Status
+  // Guest Status (side by side)
   {
     key: "is_active",
     label: "Active",
     type: "select" as const,
     required: false,
+    gridColumn: "half" as const,
     options: [
       { value: "true", label: "Active" },
       { value: "false", label: "Inactive" },
@@ -89,6 +109,7 @@ export const GUEST_FORM_FIELDS: FormFieldConfig[] = [
     label: "Do Not Disturb",
     type: "select" as const,
     required: false,
+    gridColumn: "half" as const,
     options: [
       { value: "true", label: "Yes" },
       { value: "false", label: "No" },

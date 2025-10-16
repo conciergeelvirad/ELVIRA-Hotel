@@ -26,15 +26,95 @@ export const useGuests = (hotelId: string) => {
   return useQuery({
     queryKey: guestKeys.list({ hotelId }),
     queryFn: async () => {
-      const { data, error } = await supabase
+      console.log("🔍 [useGuests] Starting query for hotelId:", hotelId);
+      console.log("🔍 [useGuests] GUEST_SELECT query:", GUEST_SELECT);
+
+      // Fetch guests
+      const { data: guestsData, error: guestsError } = await supabase
         .from("guests")
         .select(GUEST_SELECT)
         .eq("hotel_id", hotelId)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      console.log("🔍 [useGuests] Raw Supabase response - error:", guestsError);
+      console.log("🔍 [useGuests] Raw Supabase response - data:", guestsData);
+      console.log(
+        "🔍 [useGuests] Number of guests returned:",
+        guestsData?.length || 0
+      );
 
-      return normalizeGuests(data as Guest[]);
+      if (guestsError) {
+        console.error("❌ [useGuests] Supabase query error:", guestsError);
+        throw guestsError;
+      }
+
+      // Get unique created_by IDs (excluding nulls)
+      const creatorIds = [
+        ...new Set(
+          guestsData
+            ?.map((g) => g.created_by)
+            .filter((id): id is string => id != null) || []
+        ),
+      ];
+
+      console.log("🔍 [useGuests] Creator IDs to fetch:", creatorIds);
+
+      // Fetch staff data for all creators in one query
+      const staffMap = new Map();
+      if (creatorIds.length > 0) {
+        const { data: staffData, error: staffError } = await supabase
+          .from("hotel_staff")
+          .select(
+            `
+            id,
+            hotel_staff_personal_data(
+              first_name,
+              last_name
+            )
+          `
+          )
+          .eq("hotel_id", hotelId)
+          .in("id", creatorIds);
+
+        console.log("🔍 [useGuests] Staff data fetched:", staffData);
+        console.log("🔍 [useGuests] Staff fetch error:", staffError);
+
+        if (!staffError && staffData) {
+          // Create a map of staff_id -> staff data
+          staffData.forEach((staff) => {
+            const personalData = Array.isArray(staff.hotel_staff_personal_data)
+              ? staff.hotel_staff_personal_data[0]
+              : staff.hotel_staff_personal_data;
+
+            staffMap.set(staff.id, {
+              id: staff.id,
+              staff_personal_data: personalData || null,
+            });
+          });
+        }
+      }
+
+      console.log("🔍 [useGuests] Staff map created:", staffMap);
+
+      // Merge staff data into guests
+      const guestsWithStaff =
+        guestsData?.map((guest) => ({
+          ...guest,
+          creator: guest.created_by
+            ? staffMap.get(guest.created_by) || null
+            : null,
+        })) || [];
+
+      console.log("🔍 [useGuests] Guests with staff merged:", guestsWithStaff);
+
+      const normalized = normalizeGuests(guestsWithStaff as Guest[]);
+      console.log("🔍 [useGuests] Normalized data:", normalized);
+      console.log(
+        "🔍 [useGuests] Number of normalized guests:",
+        normalized?.length || 0
+      );
+
+      return normalized;
     },
   });
 };

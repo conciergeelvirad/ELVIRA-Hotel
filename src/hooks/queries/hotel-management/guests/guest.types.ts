@@ -17,10 +17,30 @@ export type GuestTable = Tables<"guests">;
 export type GuestPersonalDataTable = Tables<"guest_personal_data">;
 
 /**
+ * Staff personal data for guest creator
+ */
+export type StaffPersonalDataForGuest = {
+  first_name: string;
+  last_name: string;
+};
+
+/**
+ * Staff info for guest creator
+ */
+export type StaffInfoForGuest = {
+  id: string;
+  staff_personal_data:
+    | StaffPersonalDataForGuest
+    | StaffPersonalDataForGuest[]
+    | null;
+};
+
+/**
  * Complete guest with personal data
  */
 export type Guest = GuestTable & {
   guest_personal_data?: GuestPersonalDataTable | GuestPersonalDataTable[];
+  creator?: StaffInfoForGuest | null;
 };
 
 /**
@@ -88,6 +108,13 @@ export type GuestDeletionData = {
 /**
  * Guest with full personal data (normalized)
  */
-export type GuestWithPersonalData = Omit<Guest, "guest_personal_data"> & {
+export type GuestWithPersonalData = Omit<
+  Guest,
+  "guest_personal_data" | "creator"
+> & {
   guest_personal_data: GuestPersonalData | null;
+  creator?: {
+    id: string;
+    staff_personal_data: StaffPersonalDataForGuest | null;
+  } | null;
 };

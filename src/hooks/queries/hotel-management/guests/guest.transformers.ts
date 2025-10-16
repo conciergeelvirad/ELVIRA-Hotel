@@ -20,13 +20,49 @@ import type {
 export const normalizeGuestPersonalData = (
   guest: Guest
 ): GuestWithPersonalData => {
+  console.log("🔄 [normalizeGuestPersonalData] Processing guest:", guest.id);
+  console.log(
+    "🔄 [normalizeGuestPersonalData] guest_personal_data type:",
+    Array.isArray(guest.guest_personal_data)
+      ? "array"
+      : typeof guest.guest_personal_data
+  );
+  console.log(
+    "🔄 [normalizeGuestPersonalData] guest_personal_data value:",
+    guest.guest_personal_data
+  );
+  console.log("🔄 [normalizeGuestPersonalData] creator value:", guest.creator);
+
   const personalData = Array.isArray(guest.guest_personal_data)
     ? guest.guest_personal_data[0] || null
     : guest.guest_personal_data || null;
 
+  // Normalize creator staff personal data from array to single object
+  let normalizedCreator = guest.creator;
+  if (guest.creator && guest.creator.staff_personal_data) {
+    const staffPersonalData = Array.isArray(guest.creator.staff_personal_data)
+      ? guest.creator.staff_personal_data[0] || null
+      : guest.creator.staff_personal_data;
+
+    normalizedCreator = {
+      ...guest.creator,
+      staff_personal_data: staffPersonalData,
+    };
+  }
+
+  console.log(
+    "🔄 [normalizeGuestPersonalData] Normalized personalData:",
+    personalData
+  );
+  console.log(
+    "🔄 [normalizeGuestPersonalData] Normalized creator:",
+    normalizedCreator
+  );
+
   return {
     ...guest,
     guest_personal_data: personalData as GuestPersonalData | null,
+    creator: normalizedCreator,
   };
 };
 
@@ -34,7 +70,17 @@ export const normalizeGuestPersonalData = (
  * Transforms multiple guests to normalized format
  */
 export const normalizeGuests = (guests: Guest[]): GuestWithPersonalData[] => {
-  return guests.map(normalizeGuestPersonalData);
+  console.log(
+    "🔄 [normalizeGuests] Starting normalization of",
+    guests.length,
+    "guests"
+  );
+  const result = guests.map(normalizeGuestPersonalData);
+  console.log(
+    "🔄 [normalizeGuests] Normalization complete. Result count:",
+    result.length
+  );
+  return result;
 };
 
 // ============================================================================

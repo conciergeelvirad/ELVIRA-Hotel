@@ -16,7 +16,7 @@ import {
   useDeleteGuest,
 } from "../../../hooks/queries/hotel-management/guests";
 import { useCRUDWithMutations, getHotelId } from "./useCRUDWithMutations";
-import type { Json } from "../../../types/supabase";
+import { generateAccessCode } from "../../../utils";
 
 /**
  * Enhanced Guest type with UI-specific fields
@@ -25,9 +25,6 @@ export type EnhancedGuest = GuestWithPersonalData & {
   fullName?: string;
   displayEmail?: string;
 };
-
-// Make sure Guest satisfies the Record<string, unknown> constraint
-type GuestForCRUD = GuestWithPersonalData & Record<string, unknown>;
 
 interface UseGuestCRUDProps {
   initialGuests: GuestWithPersonalData[];
@@ -54,11 +51,11 @@ export const useGuestCRUD = ({
 }: UseGuestCRUDProps) => {
   // Use the CRUD with mutations helper for database integration
   const crud = useCRUDWithMutations<
-    GuestForCRUD,
+    GuestWithPersonalData & { id: string },
     GuestCreationData,
     GuestUpdateData
   >({
-    initialData: initialGuests as GuestForCRUD[],
+    initialData: initialGuests as (GuestWithPersonalData & { id: string })[],
     formFields,
     searchFields: ["guest_name", "room_number", "guest_email"],
     defaultViewMode: "list",
@@ -67,11 +64,13 @@ export const useGuestCRUD = ({
     deleteMutation: useDeleteGuest(),
     // Transform form data to database insert format
     transformCreate: (data) => {
-      // Split name into first_name and last_name if provided as guest_name
-      const fullName = (data.guest_name as string) || "";
-      const nameParts = fullName.trim().split(" ");
-      const firstName = nameParts[0] || "";
-      const lastName = nameParts.slice(1).join(" ") || "";
+      // Build guest_name from first_name and last_name
+      const firstName = (data.first_name as string) || "";
+      const lastName = (data.last_name as string) || "";
+      const fullName = `${firstName} ${lastName}`.trim();
+
+      // Generate access code if not provided
+      const accessCode = (data.access_code as string) || generateAccessCode();
 
       // Generate default verification code and expiration
       const expirationDate = new Date();
@@ -81,8 +80,7 @@ export const useGuestCRUD = ({
         guestData: {
           room_number: (data.room_number as string) || "",
           guest_name: fullName || "",
-          hashed_verification_code:
-            (data.hashed_verification_code as string) || "default",
+          hashed_verification_code: accessCode, // Use the access code
           access_code_expires_at: expirationDate.toISOString(),
           is_active: (data.is_active as boolean) ?? true,
           dnd_status: (data.dnd_status as boolean) ?? false,
@@ -96,18 +94,15 @@ export const useGuestCRUD = ({
           date_of_birth: (data.date_of_birth as string) || undefined,
           country: (data.country as string) || undefined,
           language: (data.language as string) || undefined,
-          additional_guests_data:
-            (data.additional_guests_data as Json) || undefined,
         },
       };
     },
     // Transform form data to database update format
     transformUpdate: (id, data) => {
-      // Split name into first_name and last_name if provided as guest_name
-      const fullName = (data.guest_name as string) || "";
-      const nameParts = fullName.trim().split(" ");
-      const firstName = nameParts[0] || "";
-      const lastName = nameParts.slice(1).join(" ") || "";
+      // Build guest_name from first_name and last_name
+      const firstName = (data.first_name as string) || "";
+      const lastName = (data.last_name as string) || "";
+      const fullName = `${firstName} ${lastName}`.trim();
 
       return {
         id: id as string,
@@ -126,8 +121,6 @@ export const useGuestCRUD = ({
           date_of_birth: (data.date_of_birth as string) || undefined,
           country: (data.country as string) || undefined,
           language: (data.language as string) || undefined,
-          additional_guests_data:
-            (data.additional_guests_data as Json) || undefined,
         },
       };
     },

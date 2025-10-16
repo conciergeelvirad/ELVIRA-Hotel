@@ -17,10 +17,11 @@ import { useHotel } from "../../contexts/HotelContext";
 import {
   useGuests,
   guestKeys,
+  type GuestWithPersonalData,
 } from "../../hooks/queries/hotel-management/guests";
 import { useTableSubscription } from "../../hooks/useTableSubscription";
 import { useGuestCRUD } from "./hooks";
-import { GuestsDataView, GUEST_FORM_FIELDS } from "./components";
+import { GuestsDataView, GUEST_FORM_FIELDS, GuestDetail } from "./components";
 
 export const GuestManagementPage = () => {
   const { currentHotel } = useHotel();
@@ -94,10 +95,84 @@ export const GuestManagementPage = () => {
             </div>
             <GuestsDataView
               viewMode={searchAndFilter.mode}
-              filteredData={searchAndFilter.filteredData}
-              handleRowClick={modalActions.openDetailModal}
-              onEdit={modalActions.openEditModal}
-              onDelete={modalActions.openDeleteModal}
+              filteredData={(() => {
+                console.log(
+                  "📊 [GuestManagementPage] filteredData:",
+                  searchAndFilter.filteredData
+                );
+                console.log(
+                  "📊 [GuestManagementPage] First guest in filteredData:",
+                  searchAndFilter.filteredData[0]
+                );
+                console.log(
+                  "📊 [GuestManagementPage] First guest.guest_personal_data:",
+                  searchAndFilter.filteredData[0]?.guest_personal_data
+                );
+                return searchAndFilter.filteredData;
+              })()}
+              handleRowClick={(guest) =>
+                modalActions.openDetailModal(
+                  guest as unknown as GuestWithPersonalData & { id: string }
+                )
+              }
+              onEdit={(guest) => {
+                console.log(
+                  "🔧 [GuestManagementPage] onEdit called with guest:",
+                  guest
+                );
+                console.log(
+                  "🔧 [GuestManagementPage] guest.guest_personal_data:",
+                  guest.guest_personal_data
+                );
+
+                // Flatten guest data for form fields
+                const personalData = guest.guest_personal_data;
+
+                // Create a flattened guest object that openEditModal can understand
+                // Put explicit fields AFTER the spread so they override any existing properties
+                const flattenedGuest = {
+                  id: guest.id,
+                  hotel_id: guest.hotel_id,
+                  guest_name: guest.guest_name,
+                  access_code_expires_at: guest.access_code_expires_at,
+                  created_at: guest.created_at,
+                  created_by: guest.created_by,
+                  updated_at: guest.updated_at,
+                  hashed_verification_code: guest.hashed_verification_code,
+                  // Now add the fields that should be flattened - these will override
+                  room_number: guest.room_number || "",
+                  is_active: guest.is_active ?? true,
+                  dnd_status: guest.dnd_status ?? false,
+                  first_name: personalData?.first_name || "",
+                  last_name: personalData?.last_name || "",
+                  guest_email: personalData?.guest_email || "",
+                  phone_number: personalData?.phone_number || "",
+                  date_of_birth: personalData?.date_of_birth || "",
+                  country: personalData?.country || "",
+                  language: personalData?.language || "",
+                };
+
+                console.log(
+                  "🔧 [GuestManagementPage] flattenedGuest:",
+                  flattenedGuest
+                );
+                console.log(
+                  "🔧 [GuestManagementPage] flattenedGuest.first_name:",
+                  flattenedGuest.first_name
+                );
+
+                // Pass the flattened guest so openEditModal can extract the right fields
+                modalActions.openEditModal(
+                  flattenedGuest as unknown as GuestWithPersonalData & {
+                    id: string;
+                  }
+                );
+              }}
+              onDelete={(guest) =>
+                modalActions.openDeleteModal(
+                  guest as unknown as GuestWithPersonalData & { id: string }
+                )
+              }
             />
           </>
         ) : (
@@ -110,8 +185,10 @@ export const GuestManagementPage = () => {
 
       {/* CRUD Modals */}
       <CRUDModalContainer
-        modalState={modalState}
-        modalActions={modalActions}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        modalState={modalState as any}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        modalActions={modalActions as any}
         formState={formState}
         formActions={formActions}
         formFields={GUEST_FORM_FIELDS}
@@ -119,6 +196,10 @@ export const GuestManagementPage = () => {
         onEditSubmit={handleEditSubmit}
         onDeleteConfirm={handleDeleteConfirm}
         entityName="Guest"
+        enableMultiGuest={true}
+        renderDetailContent={(guest) => (
+          <GuestDetail guest={guest as unknown as GuestWithPersonalData} />
+        )}
       />
     </PageContainer>
   );
