@@ -27,6 +27,14 @@ export const GUEST_FORM_FIELDS: FormFieldConfig[] = [
     gridColumn: "half" as const,
     showGenerateButton: true, // New property for generate button
   },
+  {
+    key: "checkout_date",
+    label: "Checkout Date",
+    type: "date" as const,
+    required: true,
+    placeholder: "Select checkout date",
+    gridColumn: "full" as const,
+  },
 
   // Personal Information (side by side)
   {

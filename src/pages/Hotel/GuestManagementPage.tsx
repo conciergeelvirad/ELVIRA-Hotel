@@ -40,6 +40,7 @@ export const GuestManagementPage = () => {
   const guestCRUD = useGuestCRUD({
     initialGuests: guests,
     formFields: GUEST_FORM_FIELDS,
+    hotelId: currentHotel?.id || "",
   });
 
   const {
@@ -95,36 +96,13 @@ export const GuestManagementPage = () => {
             </div>
             <GuestsDataView
               viewMode={searchAndFilter.mode}
-              filteredData={(() => {
-                console.log(
-                  "📊 [GuestManagementPage] filteredData:",
-                  searchAndFilter.filteredData
-                );
-                console.log(
-                  "📊 [GuestManagementPage] First guest in filteredData:",
-                  searchAndFilter.filteredData[0]
-                );
-                console.log(
-                  "📊 [GuestManagementPage] First guest.guest_personal_data:",
-                  searchAndFilter.filteredData[0]?.guest_personal_data
-                );
-                return searchAndFilter.filteredData;
-              })()}
+              filteredData={searchAndFilter.filteredData}
               handleRowClick={(guest) =>
                 modalActions.openDetailModal(
                   guest as unknown as GuestWithPersonalData & { id: string }
                 )
               }
               onEdit={(guest) => {
-                console.log(
-                  "🔧 [GuestManagementPage] onEdit called with guest:",
-                  guest
-                );
-                console.log(
-                  "🔧 [GuestManagementPage] guest.guest_personal_data:",
-                  guest.guest_personal_data
-                );
-
                 // Flatten guest data for form fields
                 const personalData = guest.guest_personal_data;
 

@@ -178,33 +178,119 @@ export const useCreateGuest = () => {
 
   return useMutation({
     mutationFn: async ({ guestData, personalData }: GuestCreationData) => {
-      // First, create the guest
-      const { data: guest, error: guestError } = await supabase
-        .from("guests")
-        .insert(guestData)
-        .select()
-        .single();
+      console.log("🚀 [useCreateGuest] Starting guest creation process...");
+      console.log("📦 [useCreateGuest] Guest data:", guestData);
+      console.log("📦 [useCreateGuest] Personal data:", personalData);
 
-      if (guestError) throw guestError;
+      // Prepare data for edge function
+      const requestData = {
+        hotelId: guestData.hotel_id,
+        roomNumber: guestData.room_number,
+        verificationCode: guestData.hashed_verification_code, // Access code
+        firstName: personalData.first_name,
+        lastName: personalData.last_name,
+        guestEmail: personalData.guest_email,
+        telephone: personalData.phone_number,
+        dateOfBirth: personalData.date_of_birth,
+        country: personalData.country,
+        language: personalData.language || "english", // Default to English if not provided
+        codeExpiresAt: guestData.access_code_expires_at,
+        isActive: guestData.is_active ?? true,
+        dndStatus: guestData.dnd_status ?? false,
+        additionalGuests: personalData.additional_guests_data || [],
+      };
 
-      // Then, create the personal data
-      const { data: personalDataResult, error: personalDataError } =
-        await supabase
-          .from("guest_personal_data")
-          .insert({
-            ...personalData,
-            guest_id: guest.id,
-          })
-          .select()
-          .single();
+      console.log(
+        "📤 [useCreateGuest] Calling edge function with data:",
+        requestData
+      );
 
-      if (personalDataError) throw personalDataError;
+      // Call edge function with translation support
+      const { data, error } = await supabase.functions.invoke(
+        "create-guest-with-translation",
+        {
+          body: requestData,
+        }
+      );
 
-      return { guest, personalData: personalDataResult };
+      console.log("📨 [useCreateGuest] Edge function response - data:", data);
+      console.log("📨 [useCreateGuest] Edge function response - error:", error);
+
+      if (error) {
+        console.error("❌ [useCreateGuest] Edge function error:", error);
+        console.error("❌ [useCreateGuest] Error message:", error.message);
+        console.error("❌ [useCreateGuest] Error context:", error.context);
+        throw new Error(error.message || "Failed to create guest");
+      }
+
+      if (!data?.success) {
+        console.error(
+          "❌ [useCreateGuest] Edge function returned failure:",
+          data
+        );
+        console.error(
+          "❌ [useCreateGuest] Failure message:",
+          data?.message || data?.error
+        );
+        throw new Error(
+          data?.message || data?.error || "Failed to create guest"
+        );
+      }
+
+      console.log("✅ [useCreateGuest] Guest created successfully:", data);
+      console.log(
+        `📧 [useCreateGuest] Email sent: ${data.emailSent ? "YES" : "NO"}`
+      );
+      console.log(`🌍 [useCreateGuest] Language: ${data.language}`);
+
+      // Return data in the expected format
+      return {
+        guest: {
+          id: data.guestId,
+          hotel_id: guestData.hotel_id,
+          room_number: data.roomNumber,
+          guest_name: data.guestName,
+          is_active: guestData.is_active ?? true,
+          dnd_status: guestData.dnd_status ?? false,
+          hashed_verification_code: guestData.hashed_verification_code,
+          access_code_expires_at: guestData.access_code_expires_at,
+        },
+        personalData: {
+          guest_id: data.guestId,
+          first_name: personalData.first_name,
+          last_name: personalData.last_name,
+          guest_email: personalData.guest_email,
+          phone_number: personalData.phone_number,
+          date_of_birth: personalData.date_of_birth,
+          country: personalData.country,
+          language: personalData.language,
+          additional_guests_data: personalData.additional_guests_data,
+        },
+        emailSent: data.emailSent,
+        language: data.language,
+        message: data.message,
+      };
     },
-    onSuccess: (_, { guestData }) => {
+    onSuccess: (result, { guestData }) => {
+      console.log(
+        "✅ [useCreateGuest] onSuccess - Invalidating queries for hotel:",
+        guestData.hotel_id
+      );
+      console.log("📊 [useCreateGuest] Result summary:", {
+        guestId: result.guest.id,
+        emailSent: result.emailSent,
+        language: result.language,
+      });
+
       queryClient.invalidateQueries({
         queryKey: guestKeys.list({ hotelId: guestData.hotel_id }),
+      });
+    },
+    onError: (error: Error) => {
+      console.error("💥 [useCreateGuest] Mutation error:", error);
+      console.error("💥 [useCreateGuest] Error details:", {
+        message: error.message,
+        stack: error.stack,
       });
     },
   });

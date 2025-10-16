@@ -31,19 +31,16 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
     0: {}, // Initialize first guest
   });
   const [currentGuestIndex, setCurrentGuestIndex] = React.useState(0);
+  const formActionsRef = React.useRef(formActions);
 
-  console.log(
-    "🎨 [DynamicForm] Rendering with formState.formData:",
-    formState.formData
-  );
-  console.log(
-    "🎨 [DynamicForm] Fields:",
-    fields.map((f) => ({ key: f.key, label: f.label }))
-  );
+  // Update ref when formActions changes
+  React.useEffect(() => {
+    formActionsRef.current = formActions;
+  }, [formActions]);
 
   // Split fields into room info, guest info, and status
   const roomFields = fields.filter((f) =>
-    ["room_number", "access_code"].includes(f.key)
+    ["room_number", "access_code", "checkout_date"].includes(f.key)
   );
 
   const guestFields = fields.filter((f) =>
@@ -61,6 +58,59 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
   const statusFields = fields.filter((f) =>
     ["is_active", "dnd_status"].includes(f.key)
   );
+
+  // Save current guest data to store when switching guests or form data changes
+  React.useEffect(() => {
+    if (!enableMultiGuest) return;
+
+    console.log("[DynamicForm] Saving guest data - Index:", currentGuestIndex);
+
+    const currentGuestData: Record<string, unknown> = {};
+    guestFields.forEach((field) => {
+      currentGuestData[field.key] = formState.formData[field.key];
+    });
+
+    setGuestDataStore((prev) => {
+      const prevData = prev[currentGuestIndex];
+      const prevString = JSON.stringify(prevData);
+      const newString = JSON.stringify(currentGuestData);
+
+      // Only update if data actually changed
+      if (prevString !== newString) {
+        console.log("[DynamicForm] Guest data changed, updating store");
+        return { ...prev, [currentGuestIndex]: currentGuestData };
+      }
+      return prev;
+    });
+  }, [enableMultiGuest, currentGuestIndex, formState.formData, guestFields]);
+
+  // Collect and update additional guests only when guestDataStore changes
+  React.useEffect(() => {
+    if (!enableMultiGuest) return;
+
+    console.log(
+      "[DynamicForm] Guest store changed, collecting additional guests"
+    );
+
+    const additionalGuests: Array<Record<string, unknown>> = [];
+    Object.entries(guestDataStore).forEach(([index, guestData]) => {
+      const idx = parseInt(index);
+      if (idx > 0 && guestData && Object.keys(guestData).length > 0) {
+        const hasData = Object.values(guestData).some(
+          (value) => value !== "" && value !== null && value !== undefined
+        );
+        if (hasData) {
+          additionalGuests.push(guestData);
+        }
+      }
+    });
+
+    console.log(
+      "[DynamicForm] Updating _additionalGuests. Count:",
+      additionalGuests.length
+    );
+    formActionsRef.current.updateField("_additionalGuests", additionalGuests);
+  }, [enableMultiGuest, guestDataStore]); // Only depend on guestDataStore, use ref for formActions
 
   const renderFields = (fieldsToRender: FormFieldConfig[]) => (
     <div className="grid grid-cols-2 gap-4">
@@ -87,12 +137,6 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
   if (enableMultiGuest) {
     // Handler to save current guest data and load new guest data
     const handleGuestChange = (newIndex: number) => {
-      console.log(
-        `🔄 [DynamicForm] Switching from guest ${
-          currentGuestIndex + 1
-        } to guest ${newIndex + 1}`
-      );
-
       // Save current guest's data before switching
       const currentGuestData: Record<string, unknown> = {};
       guestFields.forEach((field) => {
@@ -119,8 +163,6 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
 
     // Handler to add a new guest slot
     const handleGuestAdd = (newIndex: number) => {
-      console.log(`➕ [DynamicForm] Adding new guest at index ${newIndex}`);
-
       // Save current guest data first
       const currentGuestData: Record<string, unknown> = {};
       guestFields.forEach((field) => {
