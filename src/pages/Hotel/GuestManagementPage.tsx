@@ -23,6 +23,43 @@ import { useTableSubscription } from "../../hooks/useTableSubscription";
 import { useGuestCRUD } from "./hooks";
 import { GuestsDataView, GUEST_FORM_FIELDS, GuestDetail } from "./components";
 
+/**
+ * Helper function to flatten guest data for editing
+ * Extracts nested personal data and adds checkout_date from access_code_expires_at
+ */
+const flattenGuestForEdit = (guest: GuestWithPersonalData) => {
+  const personalData = guest.guest_personal_data;
+
+  // Extract checkout date from access_code_expires_at
+  const checkoutDate = guest.access_code_expires_at
+    ? new Date(guest.access_code_expires_at).toISOString().split("T")[0]
+    : "";
+
+  // Create a flattened guest object with all form fields
+  return {
+    id: guest.id,
+    hotel_id: guest.hotel_id,
+    guest_name: guest.guest_name,
+    access_code_expires_at: guest.access_code_expires_at,
+    created_at: guest.created_at,
+    created_by: guest.created_by,
+    updated_at: guest.updated_at,
+    hashed_verification_code: guest.hashed_verification_code,
+    // Flatten the fields from guests table and personal_data
+    room_number: guest.room_number || "",
+    checkout_date: checkoutDate, // Add checkout date for edit form
+    is_active: guest.is_active ?? true,
+    dnd_status: guest.dnd_status ?? false,
+    first_name: personalData?.first_name || "",
+    last_name: personalData?.last_name || "",
+    guest_email: personalData?.guest_email || "",
+    phone_number: personalData?.phone_number || "",
+    date_of_birth: personalData?.date_of_birth || "",
+    country: personalData?.country || "",
+    language: personalData?.language || "",
+  };
+};
+
 export const GuestManagementPage = () => {
   const { currentHotel } = useHotel();
 
@@ -103,43 +140,15 @@ export const GuestManagementPage = () => {
                 )
               }
               onEdit={(guest) => {
-                // Flatten guest data for form fields
-                const personalData = guest.guest_personal_data;
-
-                // Create a flattened guest object that openEditModal can understand
-                // Put explicit fields AFTER the spread so they override any existing properties
-                const flattenedGuest = {
-                  id: guest.id,
-                  hotel_id: guest.hotel_id,
-                  guest_name: guest.guest_name,
-                  access_code_expires_at: guest.access_code_expires_at,
-                  created_at: guest.created_at,
-                  created_by: guest.created_by,
-                  updated_at: guest.updated_at,
-                  hashed_verification_code: guest.hashed_verification_code,
-                  // Now add the fields that should be flattened - these will override
-                  room_number: guest.room_number || "",
-                  is_active: guest.is_active ?? true,
-                  dnd_status: guest.dnd_status ?? false,
-                  first_name: personalData?.first_name || "",
-                  last_name: personalData?.last_name || "",
-                  guest_email: personalData?.guest_email || "",
-                  phone_number: personalData?.phone_number || "",
-                  date_of_birth: personalData?.date_of_birth || "",
-                  country: personalData?.country || "",
-                  language: personalData?.language || "",
-                };
+                // Use the helper function to flatten guest data
+                const flattenedGuest = flattenGuestForEdit(guest);
 
                 console.log(
-                  "🔧 [GuestManagementPage] flattenedGuest:",
+                  "[GuestManagementPage] Editing guest:",
                   flattenedGuest
                 );
-                console.log(
-                  "🔧 [GuestManagementPage] flattenedGuest.first_name:",
-                  flattenedGuest.first_name
-                );
 
-                // Pass the flattened guest so openEditModal can extract the right fields
+                // Pass the flattened guest to openEditModal
                 modalActions.openEditModal(
                   flattenedGuest as unknown as GuestWithPersonalData & {
                     id: string;

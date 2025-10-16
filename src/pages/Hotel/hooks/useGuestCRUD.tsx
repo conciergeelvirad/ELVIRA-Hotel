@@ -170,19 +170,58 @@ export const useGuestCRUD = ({
     },
     // Transform form data to database update format
     transformUpdate: (id, data) => {
+      console.log("[useGuestCRUD] Starting guest update process...");
+      console.log("[useGuestCRUD] Update form data received:", data);
+
       // Build guest_name from first_name and last_name
       const firstName = (data.first_name as string) || "";
       const lastName = (data.last_name as string) || "";
       const fullName = `${firstName} ${lastName}`.trim();
 
-      return {
+      // Handle checkout_date for access_code_expires_at update
+      let expirationDate: Date | undefined;
+      if (data.checkout_date) {
+        console.log(
+          "[useGuestCRUD] Checkout date for update:",
+          data.checkout_date
+        );
+        expirationDate = new Date(data.checkout_date as string);
+        expirationDate.setHours(23, 59, 59, 999);
+        console.log(
+          "[useGuestCRUD] Updated expiration date:",
+          expirationDate.toISOString()
+        );
+      }
+
+      // Parse boolean values properly
+      const parseBoolean = (value: unknown): boolean => {
+        if (typeof value === "boolean") return value;
+        if (value === "true" || value === true) return true;
+        if (value === "false" || value === false) return false;
+        return false;
+      };
+
+      const isActive =
+        data.is_active !== undefined && data.is_active !== ""
+          ? parseBoolean(data.is_active)
+          : true;
+
+      const dndStatus =
+        data.dnd_status !== undefined && data.dnd_status !== ""
+          ? parseBoolean(data.dnd_status)
+          : false;
+
+      const guestUpdateData = {
         id: id as string,
-        hotelId: hotelId, // Use the hotelId parameter instead of getHotelId()
+        hotelId: hotelId,
         guestData: {
           room_number: data.room_number as string,
           guest_name: fullName,
-          is_active: data.is_active as boolean,
-          dnd_status: data.dnd_status as boolean,
+          is_active: isActive,
+          dnd_status: dndStatus,
+          ...(expirationDate && {
+            access_code_expires_at: expirationDate.toISOString(),
+          }),
         },
         personalData: {
           first_name: firstName,
@@ -194,6 +233,12 @@ export const useGuestCRUD = ({
           language: (data.language as string) || undefined,
         },
       };
+
+      console.log(
+        "[useGuestCRUD] Guest update data prepared:",
+        JSON.stringify(guestUpdateData, null, 2)
+      );
+      return guestUpdateData;
     },
     // Transform ID for delete operation
     transformDelete: (id) => ({
